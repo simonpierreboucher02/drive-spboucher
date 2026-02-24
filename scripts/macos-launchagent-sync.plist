@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.drive-personnel.sync</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/rclone</string>
+        <string>sync</string>
+        <string>--verbose</string>
+        <string>drivewebdav:/</string>
+        <!-- Modifier le chemin local ci-dessous -->
+        <string>/Users/VOTRE_USER/DriveSync</string>
+    </array>
+
+    <key>StartInterval</key>
+    <!-- Sync toutes les 5 minutes (300 secondes) -->
+    <integer>300</integer>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <key>StandardOutPath</key>
+    <string>/tmp/drive-sync.log</string>
+
+    <key>StandardErrorPath</key>
+    <string>/tmp/drive-sync-error.log</string>
+</dict>
+</plist>
+<!--
+  Installation :
+  1. Installer rclone : brew install rclone
+  2. Configurer le remote :
+     rclone config
+     - Name: drivewebdav
+     - Type: webdav
+     - URL: http://localhost:3000/dav (ou votre domaine)
+     - Vendor: other
+     - User: admin
+     - Password: votre_mot_de_passe
+  3. Modifier VOTRE_USER dans ce fichier
+  4. Copier : cp macos-launchagent-sync.plist ~/Library/LaunchAgents/com.drive-personnel.sync.plist
+  5. Charger : launchctl load ~/Library/LaunchAgents/com.drive-personnel.sync.plist
+  6. Vérifier : launchctl list | grep drive
+-->

@@ -1,0 +1,16 @@
+[Unit]
+Description=Drive Personnel - Sync via rclone
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/rclone sync drivewebdav:/ /home/%u/DriveSync --verbose --log-file=/tmp/drive-sync.log
+User=%u
+
+# Configurer rclone d'abord :
+# rclone config
+# - Name: drivewebdav
+# - Type: webdav
+# - URL: https://votre-domaine.com/dav
+# - Vendor: other
+# - User: admin
+# - Password: votre_mot_de_passe

@@ -1,0 +1,17 @@
+[Unit]
+Description=Drive Personnel - Sync timer (toutes les 5 min)
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+
+# Installation :
+# 1. cp linux-systemd-timer.service ~/.config/systemd/user/drive-sync.service
+# 2. cp linux-systemd-timer.timer ~/.config/systemd/user/drive-sync.timer
+# 3. systemctl --user daemon-reload
+# 4. systemctl --user enable --now drive-sync.timer
+# 5. Vérifier : systemctl --user status drive-sync.timer

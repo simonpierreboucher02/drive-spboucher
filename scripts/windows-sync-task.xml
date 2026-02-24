@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo>
+    <Description>Drive Personnel - Sync via rclone (toutes les 5 minutes)</Description>
+  </RegistrationInfo>
+  <Triggers>
+    <TimeTrigger>
+      <Repetition>
+        <Interval>PT5M</Interval>
+        <StopAtDurationEnd>false</StopAtDurationEnd>
+      </Repetition>
+      <StartBoundary>2024-01-01T00:00:00</StartBoundary>
+      <Enabled>true</Enabled>
+    </TimeTrigger>
+  </Triggers>
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <ExecutionTimeLimit>PT10M</ExecutionTimeLimit>
+    <Enabled>true</Enabled>
+  </Settings>
+  <Actions>
+    <Exec>
+      <Command>rclone</Command>
+      <Arguments>sync drivewebdav:/ C:\Users\VOTRE_USER\DriveSync --verbose --log-file C:\Users\VOTRE_USER\drive-sync.log</Arguments>
+    </Exec>
+  </Actions>
+</Task>
+<!--
+  Installation :
+  1. Installer rclone : https://rclone.org/install/
+  2. Configurer le remote :
+     rclone config
+     - Name: drivewebdav
+     - Type: webdav
+     - URL: https://votre-domaine.com/dav
+     - Vendor: other
+     - User: admin
+     - Password: votre_mot_de_passe
+  3. Modifier VOTRE_USER dans ce fichier
+  4. Importer : schtasks /create /tn "DriveSyncTask" /xml windows-sync-task.xml
+  5. Vérifier : schtasks /query /tn "DriveSyncTask"
+-->

@@ -1,0 +1,269 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model AdminCredential {
+  id           String   @id @default(uuid())
+  username     String   @unique
+  passwordHash String
+  updatedAt    DateTime @updatedAt
+}
+
+model UserPreferences {
+  id               String   @id @default(uuid())
+  username         String   @unique
+  theme            String   @default("system")
+  accentColor      String   @default("#2563eb")
+  density          String   @default("comfortable")
+  defaultView      String   @default("list")
+  defaultSortField String   @default("name")
+  defaultSortOrder String   @default("asc")
+  lastFolderId     String?
+  expandedNodes    String   @default("[]")
+  thumbnailSize    String   @default("medium")
+  visibleColumns   String   @default("[\"name\",\"size\",\"date\",\"type\"]")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Node {
+  id          String   @id @default(uuid())
+  parentId    String?
+  name        String
+  type        String   // "folder" or "file"
+  mimeType    String?
+  size        Int      @default(0)
+  storagePath String?
+  isTrashed   Boolean  @default(false)
+  trashedAt   DateTime?
+  favorite    Boolean  @default(false)
+  tags        String   @default("") // comma-separated
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  parent   Node?  @relation("NodeTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children Node[] @relation("NodeTree")
+
+  versions   FileVersion[]
+  shareLinks ShareLink[]
+  nodeLabels NodeLabel[]
+  textChunks TextChunk[]
+  searchMeta NodeSearchMeta?
+  indexJobs  IndexJob[]
+
+  @@index([parentId])
+  @@index([isTrashed])
+  @@index([name])
+}
+
+model Label {
+  id         String      @id @default(uuid())
+  name       String      @unique
+  color      String
+  sortOrder  Int         @default(0)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  nodeLabels NodeLabel[]
+
+  @@index([sortOrder])
+}
+
+model NodeLabel {
+  id        String   @id @default(uuid())
+  nodeId    String
+  labelId   String
+  createdAt DateTime @default(now())
+
+  node  Node  @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+  label Label @relation(fields: [labelId], references: [id], onDelete: Cascade)
+
+  @@unique([nodeId, labelId])
+  @@index([nodeId])
+  @@index([labelId])
+}
+
+model FileVersion {
+  id            String   @id @default(uuid())
+  nodeId        String
+  versionNumber Int
+  storagePath   String
+  size          Int
+  hash          String?
+  createdAt     DateTime @default(now())
+
+  node Node @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+
+  @@index([nodeId])
+}
+
+model ShareLink {
+  id           String    @id @default(uuid())
+  nodeId       String
+  token        String    @unique
+  expiresAt    DateTime?
+  passwordHash String?
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  node Node @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+
+  @@index([token])
+}
+
+model AuditEvent {
+  id        String   @id @default(uuid())
+  action    String
+  nodeId    String?
+  meta      String?  // JSON string
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model UploadSession {
+  id         String   @id @default(uuid())
+  fileName   String
+  mimeType   String?
+  totalSize  Int
+  chunkSize  Int
+  totalChunks Int
+  parentId   String?
+  status     String   @default("pending") // pending, completed, cancelled
+  storagePath String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model IndexJob {
+  id           String   @id @default(uuid())
+  nodeId       String
+  status       String   @default("queued") // queued|processing|done|failed
+  model        String   @default("all-MiniLM-L6-v2")
+  progress     Int      @default(0)
+  errorMessage String?
+  retryCount   Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  node Node @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([nodeId])
+}
+
+model TextChunk {
+  id          String   @id @default(uuid())
+  nodeId      String
+  versionHash String
+  chunkIndex  Int
+  text        String
+  textHash    String
+  pageStart   Int?
+  pageEnd     Int?
+  lineStart   Int?
+  lineEnd     Int?
+  sheetName   String?
+  charCount   Int
+  createdAt   DateTime @default(now())
+
+  embedding ChunkEmbedding?
+  node      Node @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+
+  @@index([nodeId])
+  @@index([textHash])
+}
+
+model ChunkEmbedding {
+  id        String   @id @default(uuid())
+  chunkId   String   @unique
+  model     String
+  dims      Int
+  vector    Bytes
+  createdAt DateTime @default(now())
+
+  chunk TextChunk @relation(fields: [chunkId], references: [id], onDelete: Cascade)
+
+  @@index([model])
+}
+
+model NodeSearchMeta {
+  id          String   @id @default(uuid())
+  nodeId      String   @unique
+  versionHash String
+  language    String?
+  charCount   Int      @default(0)
+  chunkCount  Int      @default(0)
+  model       String
+  indexedAt   DateTime @default(now())
+  warnings    String?
+
+  node Node @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+}
+
+// ========================================
+// Password Manager (Vault)
+// ========================================
+
+model VaultConfig {
+  id         String   @id @default(uuid())
+  kdf        String   @default("pbkdf2")
+  salt       String
+  iterations Int      @default(600000)
+  verifier   String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model VaultFolder {
+  id             String        @id @default(uuid())
+  nameCiphertext String
+  nameIv         String
+  wrappedKey     String
+  parentId       String?
+  parent         VaultFolder?  @relation("VaultFolderTree", fields: [parentId], references: [id])
+  children       VaultFolder[] @relation("VaultFolderTree")
+  items          VaultItem[]
+  sortOrder      Int           @default(0)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+model VaultItem {
+  id              String             @id @default(uuid())
+  type            String             @default("login")
+  folderId        String?
+  folder          VaultFolder?       @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  titleCiphertext String
+  titleIv         String
+  ciphertext      String
+  iv              String
+  wrappedItemKey  String
+  favorite        Boolean            @default(false)
+  deletedAt       DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  history VaultItemHistory[]
+
+  @@index([folderId])
+  @@index([type])
+  @@index([favorite])
+  @@index([deletedAt])
+}
+
+model VaultItemHistory {
+  id             String    @id @default(uuid())
+  itemId         String
+  item           VaultItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  ciphertext     String
+  iv             String
+  wrappedItemKey String
+  createdAt      DateTime  @default(now())
+
+  @@index([itemId])
+}
